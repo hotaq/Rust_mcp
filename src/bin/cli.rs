@@ -70,6 +70,15 @@ enum Commands {
     },
     /// Show version information
     Version,
+    /// Complete setup: Install, start server, and configure Claude Code in one command
+    Setup {
+        /// Skip confirmation prompts
+        #[arg(short, long)]
+        force: bool,
+        /// Skip Claude Code configuration
+        #[arg(long)]
+        no_claude: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -136,6 +145,7 @@ fn main() -> Result<()> {
         Commands::Logs { lines, follow } => show_logs(lines, follow),
         Commands::Uninstall { force } => uninstall(force),
         Commands::Version => show_version(),
+        Commands::Setup { force, no_claude } => complete_setup(force, no_claude),
     }
 }
 
@@ -721,11 +731,10 @@ fn get_latest_release_info() -> Result<(String, String)> {
     if let Some(tag_name) = extract_json_field(&response_text, "tag_name") {
         if let Some(body) = extract_json_field(&response_text, "body") {
             // Get first 200 characters of release notes
-            let release_notes = body.chars().take(200).collect::<String>();
-            if body.len() > 200 {
-                format!("{}...", release_notes)
+            let release_notes = if body.len() > 200 {
+                format!("{}...", body.chars().take(200).collect::<String>())
             } else {
-                release_notes
+                body
             };
             Ok((tag_name, release_notes))
         } else {
@@ -961,6 +970,132 @@ fn uninstall(force: bool) -> Result<()> {
 
     println!("Uninstallation complete");
     println!("Note: You may need to restart your shell or Claude Code");
+
+    Ok(())
+}
+
+fn complete_setup(force: bool, no_claude: bool) -> Result<()> {
+    println!("🚀 macOS MCP Server Complete Setup");
+    println!("==================================");
+    println!();
+
+    // Step 1: Check if already installed
+    let install_dir = expand_path(INSTALL_DIR);
+    let server_binary = install_dir.join("macos-mcp-server");
+
+    if server_binary.exists() && is_server_running() {
+        println!("✅ macOS MCP Server is already installed and running");
+
+        if !force {
+            print!("Do you want to continue with setup anyway? (y/N): ");
+            use std::io::{self, Write};
+            io::stdout().flush()?;
+
+            let mut input = String::new();
+            io::stdin().read_line(&mut input)?;
+
+            if !input.trim().to_lowercase().starts_with('y') {
+                println!("Setup cancelled");
+                return Ok(());
+            }
+        }
+    }
+
+    // Step 2: Installation check/download if needed
+    if !server_binary.exists() {
+        println!("📦 Installing macOS MCP Server...");
+
+        // Check for updates and install if needed
+        match check_for_updates() {
+            Ok(_) => {
+                match install_updates() {
+                    Ok(_) => println!("✅ Installation completed"),
+                    Err(e) => {
+                        println!("⚠️  Automatic installation failed: {}", e);
+                        println!("Please install manually with:");
+                        println!("curl -sSL https://install.macmcp.dev | sh");
+                        return Ok(());
+                    }
+                }
+            }
+            Err(e) => {
+                println!("⚠️  Could not check for updates: {}", e);
+                println!("Please install manually with:");
+                println!("curl -sSL https://install.macmcp.dev | sh");
+                return Ok(());
+            }
+        }
+    } else {
+        println!("✅ Binary already installed");
+    }
+
+    // Step 3: Start the server
+    println!();
+    println!("🔧 Starting MCP server...");
+    if !is_server_running() {
+        match start_server() {
+            Ok(_) => println!("✅ Server started successfully"),
+            Err(e) => {
+                println!("❌ Failed to start server: {}", e);
+                return Err(e);
+            }
+        }
+    } else {
+        println!("✅ Server is already running");
+    }
+
+    // Step 4: Configure Claude Code (unless skipped)
+    if !no_claude {
+        println!();
+        println!("🤖 Configuring Claude Code integration...");
+        match setup_claude_integration() {
+            Ok(_) => println!("✅ Claude Code integration configured"),
+            Err(e) => {
+                println!("⚠️  Claude Code integration failed: {}", e);
+                println!("You can configure it later with: macmcp claude setup");
+            }
+        }
+    } else {
+        println!("⏭️  Skipping Claude Code configuration");
+    }
+
+    // Step 5: Enable auto-start (optional)
+    println!();
+    println!("🔧 Enabling auto-start at login...");
+    match enable_service() {
+        Ok(_) => println!("✅ Auto-start enabled"),
+        Err(e) => {
+            println!("⚠️  Could not enable auto-start: {}", e);
+            println!("You can enable it later with: macmcp enable");
+        }
+    }
+
+    // Step 6: Final verification
+    println!();
+    println!("🔍 Verifying setup...");
+    match run_doctor() {
+        Ok(_) => println!("✅ Setup verification completed"),
+        Err(e) => {
+            println!("⚠️  Some verification checks failed: {}", e);
+        }
+    }
+
+    // Success message
+    println!();
+    println!("🎉 Setup completed successfully!");
+    println!();
+    println!("Next steps:");
+    println!("1. Restart Claude Code if configured");
+    println!("2. Try: macmcp status");
+    println!("3. Try: macmcp doctor");
+
+    if !no_claude {
+        println!("4. Start using macOS system commands through Claude Code!");
+    }
+
+    println!();
+    println!("For help: macmcp --help");
+    println!("For documentation: https://github.com/hotaq/Rust_mcp");
 
     Ok(())
 }

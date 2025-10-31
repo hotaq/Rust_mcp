@@ -4,9 +4,17 @@ A secure Model Context Protocol (MCP) server for macOS that enables AI assistant
 
 ## 🚀 Quick Start
 
-### One-Command Installation
+### One-Command Installation and Setup
 ```bash
 curl -sSL https://install.macmcp.dev | sh
+```
+
+### Complete Setup with Single Command
+After installation, configure everything in one go:
+```bash
+macmcp setup                    # Complete setup: server + Claude Code
+macmcp setup --no-claude        # Setup without Claude Code integration
+macmcp setup --force            # Force setup even if already installed
 ```
 
 ### Manual Installation

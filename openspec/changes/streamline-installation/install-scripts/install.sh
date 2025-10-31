@@ -164,6 +164,7 @@ macOS MCP Server CLI
 Usage: macmcp <command> [options]
 
 Commands:
+    setup           🚀 Complete setup: Install, start server, and configure Claude Code
     status          Show server status and connections
     start           Start the MCP server
     stop            Stop the MCP server
@@ -178,6 +179,11 @@ Commands:
     uninstall       Remove macOS MCP Server
     version         Show version information
     help            Show this help message
+
+🎯 Quick Start:
+    macmcp setup                    Complete setup in one command
+    macmcp setup --no-claude        Setup without Claude Code integration
+    macmcp setup --force            Force setup even if already installed
 
 Configuration Management:
     macmcp config show              Show current configuration
@@ -466,6 +472,31 @@ uninstall() {
 
 # Main command handling
 case "${1:-}" in
+    "setup")
+        echo "🚀 Starting complete setup..."
+        # Step 1: Start server
+        start_server
+
+        # Step 2: Setup Claude Code (unless --no-claude)
+        if [ "${2:-}" != "--no-claude" ]; then
+            setup_claude
+        else
+            echo "⏭️  Skipping Claude Code configuration"
+        fi
+
+        # Step 3: Run diagnostics
+        echo ""
+        echo "🔍 Running final verification..."
+        run_doctor
+
+        echo ""
+        echo "🎉 Setup completed successfully!"
+        echo ""
+        echo "Next steps:"
+        echo "1. Restart Claude Code if configured"
+        echo "2. Try: macmcp status"
+        echo "3. Try: macmcp doctor"
+        ;;
     "status")
         show_status
         ;;
