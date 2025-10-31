@@ -1,0 +1,163 @@
+# Default security configuration for macOS MCP Server
+# This file defines security policies, command rules, and authorization settings
+
+[server]
+listen_address = "127.0.0.1:8080"
+max_clients = 10
+timeout_seconds = 30
+
+[security]
+# Enable sandbox mode for command execution
+enable_sandbox = true
+
+# Require authorization for high/critical risk commands
+require_authorization = true
+high_risk_requires_auth = true
+critical_risk_blocked = false
+
+# Allowed directories for file operations
+allowed_directories = [
+    "/tmp",
+    "/Users",
+    "/var/folders"  # macOS temporary directories
+]
+
+# Commands that are explicitly blocked
+blocked_commands = [
+    "rm",
+    "rmdir",
+    "dd",
+    "mkfs",
+    "format",
+    "fdisk",
+    "diskutil",
+    "shutdown",
+    "reboot",
+    "halt",
+    "poweroff",
+    "init",
+    "sudo",
+    "su",
+    "doas",
+    "crontab",
+    "launchctl",
+    "pkill",
+    "killall"
+]
+
+# Commands that are explicitly allowed (whitelist)
+allowed_commands = [
+    "ls",
+    "pwd",
+    "echo",
+    "cat",
+    "head",
+    "tail",
+    "wc",
+    "grep",
+    "find",
+    "which",
+    "date",
+    "uptime",
+    "whoami",
+    "id",
+    "uname",
+    "df",
+    "du",
+    "ps",
+    "top",
+    "htop",
+    "clang",
+    "gcc",
+    "make",
+    "cmake",
+    "code",
+    "vim",
+    "nano",
+    "emacs",
+    "subl"
+]
+
+[[security.command_policies]]
+# Git commands - generally safe but package management should be careful
+pattern = "git.*"
+risk_level = "low"
+allowed = true
+description = "Git version control commands"
+requires_auth = false
+max_args = 15
+blocked_args = ["--exec", "!"]
+
+[[security.command_policies]]
+# Node package management - can install packages, so requires auth
+pattern = "npm.*"
+risk_level = "medium"
+allowed = true
+description = "Node package manager commands"
+requires_auth = true
+max_args = 10
+blocked_args = ["--global", "-g"]
+
+[[security.command_policies]]
+# Python package management - can install packages globally
+pattern = "pip.*"
+risk_level = "medium"
+allowed = true
+description = "Python package manager commands"
+requires_auth = true
+max_args = 10
+blocked_args = ["--user"]
+
+[[security.command_policies]]
+# Homebrew - can install software system-wide
+pattern = "brew.*"
+risk_level = "high"
+allowed = true
+description = "Homebrew package manager"
+requires_auth = true
+max_args = 8
+blocked_args = ["--caskroom"]
+
+[[security.command_policies]]
+# Rust package management - can install globally
+pattern = "cargo install.*"
+risk_level = "high"
+allowed = true
+description = "Cargo package installation"
+requires_auth = true
+max_args = 6
+
+[[security.command_policies]]
+# System updates - high risk operations
+pattern = "softwareupdate.*"
+risk_level = "high"
+allowed = true
+description = "macOS software update"
+requires_auth = true
+max_args = 5
+
+[execution]
+max_concurrent_commands = 5
+command_timeout_seconds = 30
+max_memory_mb = 100
+
+[history]
+enabled = true
+max_entries_per_client = 1000
+retention_days = 30
+
+[audit]
+enabled = true
+log_file = "logs/audit.log"
+log_level = "info"
+include_command_output = false
+
+[tools]
+enabled_tools = [
+    "file_read",
+    "file_write",
+    "file_list",
+    "process_list",
+    "system_info"
+]
+custom_tools_directory = None

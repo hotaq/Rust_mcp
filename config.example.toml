@@ -1,0 +1,51 @@
+# macOS MCP Server Configuration Example
+# Copy this file to config.toml and modify as needed
+
+[server]
+listen_address = "127.0.0.1:8080"
+max_clients = 10
+timeout_seconds = 30
+
+[security]
+enable_sandbox = true
+allowed_directories = [
+    "/tmp",
+    "/Users",
+]
+blocked_commands = [
+    "rm -rf",
+    "dd",
+    "mkfs",
+    "format",
+    "fdisk",
+]
+require_authorization = true
+
+[execution]
+max_concurrent_commands = 5
+command_timeout_seconds = 30
+max_memory_mb = 100
+
+[history]
+enabled = true
+max_entries_per_client = 1000
+retention_days = 30
+
+[audit]
+enabled = true
+log_file = "logs/audit.log"
+log_level = "info"
+include_command_output = false
+
+[tools]
+enabled_tools = [
+    "file_read",
+    "file_write",
+    "file_list",
+    "file_delete",
+    "process_list",
+    "process_terminate",
+    "system_info",
+    "network_status",
+]
+custom_tools_directory = "./custom_tools"

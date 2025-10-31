@@ -1,0 +1,40 @@
+# Clippy linting configuration
+cognitive-complexity = "30"
+too-many-arguments = "7"
+type-complexity-threshold = "250"
+single-char-lifetime-names-threshold = 4
+trivial-copy-size-limit = 64
+pass-by-value-size-limit = 256
+too-many-lines-threshold = 100
+enum-variant-name-threshold = 3
+enum-variant-size-threshold = 200
+function-name-threshold = 20
+struct-name-threshold = 40
+module-name-threshold = 50
+vec-box-size-threshold = 4096
+max-trait-bounds = 5
+max-fn-params-bools = 3
+warn-on-all-wildcards = true
+
+# Allowed lints
+allow-expect-in-tests = true
+allow-unwrap-in-tests = true
+allow-dbg-in-tests = true
+
+# Denied lints
+cognitive-complexity-threshold = 30
+too-many-arguments-threshold = 7
+type-complexity-threshold = 250
+single-char-lifetime-names-threshold = 4
+trivial-copy-size-limit = 64
+pass-by-value-size-limit = 256
+too-many-lines-threshold = 100
+enum-variant-name-threshold = 3
+enum-variant-size-threshold = 200
+function-name-threshold = 20
+struct-name-threshold = 40
+module-name-threshold = 50
+vec-box-size-threshold = 4096
+max-trait-bounds = 5
+max-fn-params-bools = 3
+warn-on-all-wildcards = true

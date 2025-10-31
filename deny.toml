@@ -1,0 +1,81 @@
+# Security policy for cargo-deny
+# This configuration ensures secure dependencies
+
+[graph]
+targets = [
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]
+
+[advisories]
+# Vulnerability database
+db-path = "~/.cargo/advisory-db"
+db-urls = ["https://github.com/rustsec/advisory-db"]
+
+# Alert on vulnerabilities
+vulnerability = "deny"
+unmaintained = "warn"
+yanked = "warn"
+notice = "warn"
+
+# Ignore specific advisories (if needed)
+# ignore = [
+#     "RUSTSEC-2020-0001",
+# ]
+
+[licenses]
+# License compliance
+confidence-threshold = 0.8
+copyleft = "warn"
+allow-osi-fsf-free = "either"
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-DFS-2016",
+    "CC0-1.0",
+]
+
+# License exceptions
+exceptions = [
+    { allow = ["OpenSSL"], name = "ring", version = "*" },
+]
+
+[[licenses.clarify]]
+name = "ring"
+expression = "MIT AND ISC AND OpenSSL"
+license-files = [
+    { path = "LICENSE", hash = 0xbd0eed23 }
+]
+
+[bans]
+# Forbidden dependencies
+multiple-versions = "warn"
+wildcards = "allow"
+highlight = "all"
+workspace-default-features = "allow"
+external-default-features = "allow"
+allow = []
+deny = []
+skip = []
+skip-tree = []
+
+# Specific dependency restrictions
+[bans.build]
+executables = ["git"]
+include-dependencies = true
+
+[bans.workspace]
+dependencies = ["rust-mcp"]
+external = ["regex", "serde", "tokio"]
+include-dependencies = true
+
+[sources]
+# Source verification
+unknown-registry = "warn"
+unknown-git = "warn"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

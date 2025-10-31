@@ -1,0 +1,219 @@
+# Rust
+/target/
+**/*.rs.bk
+Cargo.lock
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.fleet/
+.cache/
+
+# macOS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs
+*.log
+logs/
+*.trace
+
+# Runtime data
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Configuration files with secrets
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+config/secrets.toml
+**/secrets.*
+
+# Backup files
+*.backup
+*.bak
+*.backup.*
+macmcp-backup-*/
+
+# Local data directories
+.local/
+data/
+cache/
+tmp/
+
+# Build artifacts
+dist/
+build/
+out/
+
+# Dependencies
+node_modules/
+vendor/
+
+# Test coverage
+coverage/
+*.profraw
+*.profdata
+
+# Documentation build
+docs/_build/
+docs/site/
+
+# Release artifacts
+*.tar.gz
+*.zip
+*.dmg
+*.pkg
+
+# Claude Code local data
+.claude/
+claude_desktop_config.json
+
+# MCP server local data
+.mcp/
+mcp_cache/
+
+# Security and certificates
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+codesigning/
+
+# Development tools
+.rustup/
+.cargo/bin/
+.cargo/registry/index/
+.cargo/registry/cache/
+.cargo/git/db/
+
+# Temporary files
+*.tmp
+*.temp
+.tmp/
+.temp/
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs from the MCP server
+*.server.log
+*.access.log
+*.error.log
+
+# System service files
+*.plist.user
+launchd.*
+
+# Editor-specific files
+.vscode/settings.json
+.vscode/launch.json
+.vscode/extensions.json
+.vscode/tasks.json
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.netrwhist
+*.tags
+*.tags.*
+tags
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+auto-save-list
+tramp
+.\#*
+
+# Backup and archive files
+*.old
+*.orig
+*.save
+
+# Package files
+*.deb
+*.rpm
+*.msi
+*.pkg
+
+# GitHub Actions artifacts
+artifacts/
+gh-pages/
+
+# Local installation scripts
+install-local.sh
+uninstall-local.sh
+
+# Development databases
+test_db/
+dev_db/
+
+# Security scan results
+security-reports/
+audit-results/
+
+# Performance benchmarks
+benchmark-results/
+perf-data/
+
+# Local development logs
+dev-logs/
+debug-logs/
+
+# User-specific configurations
+user-config/
+personal-settings/
+
+# Temporary deployment files
+deploy-temp/
+staging/
+
+# Local service configurations
+local-services/
+dev-services/
+
+# Documentation drafts
+docs/drafts/
+docs/wip/
+
+# Experimental features
+experimental/
+sandbox/
+
+# Local testing
+test-data/
+test-fixtures/
+
+# Integration test outputs
+integration-test-results/
+
+# Load testing
+load-test-results/
+
+# Chaos engineering
+chaos-test-results/
+
+# Local monitoring
+monitoring-data/
+metrics-data/

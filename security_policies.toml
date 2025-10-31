@@ -1,0 +1,81 @@
+enable_sandbox = true
+allowed_directories = [
+    "/tmp",
+    "/Users",
+]
+blocked_commands = [
+    "rm",
+    "rmdir",
+    "dd",
+    "mkfs",
+    "format",
+    "fdisk",
+    "diskutil",
+    "shutdown",
+    "reboot",
+    "halt",
+    "poweroff",
+    "sudo",
+    "su",
+    "doas",
+    "crontab",
+    "launchctl",
+]
+allowed_commands = [
+    "ls",
+    "pwd",
+    "echo",
+    "cat",
+    "head",
+    "tail",
+    "wc",
+    "grep",
+    "find",
+    "which",
+    "date",
+    "uptime",
+    "whoami",
+    "id",
+    "uname",
+    "df",
+    "du",
+    "ps",
+    "top",
+    "htop",
+]
+require_authorization = true
+high_risk_requires_auth = true
+critical_risk_blocked = true
+
+[[command_policies]]
+pattern = "git.*"
+risk_level = "low"
+allowed = true
+description = "Git version control commands"
+requires_auth = false
+max_args = 10
+blocked_args = [
+    "--exec",
+    "!",
+]
+
+[[command_policies]]
+pattern = "npm.*"
+risk_level = "medium"
+allowed = true
+description = "Node package manager commands"
+requires_auth = true
+max_args = 8
+blocked_args = [
+    "--global",
+    "-g",
+]
+
+[[command_policies]]
+pattern = "pip.*"
+risk_level = "medium"
+allowed = true
+description = "Python package manager commands"
+requires_auth = true
+max_args = 8
+blocked_args = ["--user"]

@@ -1,0 +1,229 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g., v1.0.0)'
+        required: true
+        type: string
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build for ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - target: x86_64-apple-darwin
+            os: macos-latest
+            artifact_name: macos-mcp-server
+            asset_name: macos-mcp-server-x86_64-apple-darwin
+          - target: aarch64-apple-darwin
+            os: macos-latest
+            artifact_name: macos-mcp-server
+            asset_name: macos-mcp-server-aarch64-apple-darwin
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install Rust
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: ${{ matrix.target }}
+
+    - name: Cache cargo registry
+      uses: actions/cache@v4
+      with:
+        path: ~/.cargo/registry
+        key: ${{ runner.os }}-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
+
+    - name: Cache cargo index
+      uses: actions/cache@v4
+      with:
+        path: ~/.cargo/git
+        key: ${{ runner.os }}-cargo-index-${{ hashFiles('**/Cargo.lock') }}
+
+    - name: Cache cargo build
+      uses: actions/cache@v4
+      with:
+        path: target
+        key: ${{ runner.os }}-cargo-build-target-${{ hashFiles('**/Cargo.lock') }}
+
+    - name: Build binary
+      run: |
+        cargo build --release --target ${{ matrix.target }}
+
+    - name: Security audit
+      run: |
+        cargo install cargo-audit
+        cargo audit
+        cargo deny check
+
+    - name: Run tests
+      run: cargo test
+
+    - name: Security scanning
+      run: |
+        cargo clippy -- -D warnings
+        cargo fmt -- --check
+
+    - name: Strip binary
+      run: |
+        strip target/${{ matrix.target }}/release/${{ matrix.artifact_name }}
+
+    - name: Code signing (placeholder)
+      if: false  # Enable when certificates are available
+      run: |
+        echo "Code signing step - requires Apple Developer ID certificate"
+        echo "codesign --force --options runtime --sign 'Developer ID Application: Your Name' --timestamp target/${{ matrix.target }}/release/${{ matrix.artifact_name }}"
+
+    - name: Verify binary
+      run: |
+        file target/${{ matrix.target }}/release/${{ matrix.artifact_name }}
+        ls -la target/${{ matrix.target }}/release/${{ matrix.artifact_name }}
+
+    - name: Create tarball
+      run: |
+        mkdir -p release
+        cp target/${{ matrix.target }}/release/${{ matrix.artifact_name }} release/
+        cp README.md release/
+        cp -r openspec/changes/streamline-installation/install-scripts/ release/ 2>/dev/null || true
+        cd release
+        tar -czf ../${{ matrix.asset_name }}.tar.gz *
+        cd ..
+
+    - name: Generate checksum
+      run: |
+        sha256sum ${{ matrix.asset_name }}.tar.gz > ${{ matrix.asset_name }}.tar.gz.sha256
+
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ matrix.asset_name }}
+        path: |
+          ${{ matrix.asset_name }}.tar.gz
+          ${{ matrix.asset_name }}.tar.gz.sha256
+
+  release:
+    name: Create Release
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Download all artifacts
+      uses: actions/download-artifact@v4
+      with:
+        path: artifacts
+
+    - name: Extract version
+      id: version
+      run: |
+        if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+          VERSION="${{ github.event.inputs.version }}"
+        else
+          VERSION="${GITHUB_REF#refs/tags/}"
+        fi
+        echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+    - name: Generate changelog
+      id: changelog
+      run: |
+        # Get previous tag
+        PREVIOUS_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+
+        # Generate changelog
+        if [ -n "$PREVIOUS_TAG" ]; then
+          CHANGELOG=$(git log --pretty=format:"- %s (%h)" $PREVIOUS_TAG..HEAD)
+        else
+          CHANGELOG=$(git log --pretty=format:"- %s (%h)")
+        fi
+
+        # Save to file
+        echo "$CHANGELOG" > CHANGELOG.md
+
+        # Set output
+        echo "changelog<<EOF" >> $GITHUB_OUTPUT
+        echo "$CHANGELOG" >> $GITHUB_OUTPUT
+        echo "EOF" >> $GITHUB_OUTPUT
+
+    - name: Create Release
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: ${{ steps.version.outputs.version }}
+        name: Release ${{ steps.version.outputs.version }}
+        body: |
+          # macOS MCP Server ${{ steps.version.outputs.version }}
+
+          ## Installation
+
+          ### Quick Install
+          ```bash
+          curl -sSL https://install.macmcp.dev | sh
+          ```
+
+          ### Manual Download
+          Download the appropriate binary for your architecture:
+          - **Intel Mac**: `macos-mcp-server-x86_64-apple-darwin.tar.gz`
+          - **Apple Silicon Mac**: `macos-mcp-server-aarch64-apple-darwin.tar.gz`
+
+          ### Verify Checksum
+          ```bash
+          sha256sum -c macos-mcp-server-*.tar.gz.sha256
+          ```
+
+          ## Changes
+          ${{ steps.changelog.outputs.changelog }}
+
+          ## Claude Code Integration
+
+          The installer will automatically configure Claude Code integration.
+          If you need to set it up manually:
+
+          1. Install the server
+          2. Run: `macmcp claude setup`
+          3. Restart Claude Code
+
+          ## System Requirements
+          - macOS 12.0 (Monterey) or later
+          - Apple Silicon or Intel Mac
+
+        files: |
+          artifacts/*/macos-mcp-server-*.tar.gz
+          artifacts/*/macos-mcp-server-*.tar.gz.sha256
+          CHANGELOG.md
+        draft: false
+        prerelease: false
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  update-homebrew:
+    name: Update Homebrew Formula
+    needs: release
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Extract version
+      id: version
+      run: |
+        VERSION="${GITHUB_REF#refs/tags/}"
+        echo "version=$VERSION" >> $GITHUB_OUTPUT
+        echo "version_no_v=${VERSION#v}" >> $GITHUB_OUTPUT
+
+    - name: Update Homebrew formula
+      run: |
+        # This is a placeholder for future Homebrew integration
+        echo "Homebrew formula update would go here"
+        echo "Version: ${{ steps.version.outputs.version_no_v }}"
